@@ -1,0 +1,31 @@
+# ============================================================================
+# Training Configuration Override
+# ============================================================================
+# This file overrides default.yaml for training-specific settings.
+# Usage: python scripts/train.py --config configs/training.yaml
+
+# Inherit from default
+defaults:
+  - default
+
+# ============================================================================
+# Training-specific overrides
+# ============================================================================
+training:
+  total_timesteps: 2000000
+  n_envs: 16
+  eval_freq: 20000
+  verbose: 1
+
+# Use more exploration during training
+ppo:
+  ent_coef: 0.02
+
+# Enable MLflow for experiment tracking
+mlflow:
+  enabled: true
+  experiment_name: "ppo_training"
+
+# Logging
+logging:
+  level: "INFO"

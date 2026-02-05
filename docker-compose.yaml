@@ -1,0 +1,176 @@
+version: "3.8"
+
+# ==============================================================================
+# Trading Agent - Docker Compose Configuration
+# ==============================================================================
+# Services:
+#   - training: PPO agent training
+#   - mlflow: Experiment tracking UI
+#   - tensorboard: Training visualization
+#   - inference: Live trading inference
+# ==============================================================================
+
+services:
+  # ============================================================================
+  # Training Service
+  # ============================================================================
+  training:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: trading-agent-training
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./logs:/app/logs
+      - ./configs:/app/configs
+    environment:
+      - PYTHONPATH=/app/src
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - DEVICE=cpu
+    env_file:
+      - .env
+    command: python scripts/train.py --config configs/training.yaml
+    depends_on:
+      - mlflow
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 8G
+    networks:
+      - trading-network
+
+  # ============================================================================
+  # MLflow Service
+  # ============================================================================
+  mlflow:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: mlflow
+    container_name: trading-agent-mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow/db
+      - mlflow-artifacts:/mlflow/artifacts
+    environment:
+      - MLFLOW_TRACKING_URI=sqlite:///db/mlflow.db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - trading-network
+
+  # ============================================================================
+  # TensorBoard Service
+  # ============================================================================
+  tensorboard:
+    image: tensorflow/tensorflow:latest
+    container_name: trading-agent-tensorboard
+    ports:
+      - "6006:6006"
+    volumes:
+      - ./logs/tensorboard:/logs
+    command: tensorboard --logdir=/logs --host=0.0.0.0 --port=6006
+    networks:
+      - trading-network
+
+  # ============================================================================
+  # Inference Service (Live Trading)
+  # ============================================================================
+  inference:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: trading-agent-inference
+    volumes:
+      - ./models:/app/models:ro
+      - ./configs:/app/configs:ro
+      - ./logs:/app/logs
+    environment:
+      - PYTHONPATH=/app/src
+      - PAPER_TRADING=true
+    env_file:
+      - .env
+    command: python scripts/live.py --config configs/inference.yaml
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 2G
+    networks:
+      - trading-network
+
+  # ============================================================================
+  # Development Service
+  # ============================================================================
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: trading-agent-dev
+    volumes:
+      - .:/app
+      - /app/.venv  # Exclude venv from mount
+    environment:
+      - PYTHONPATH=/app/src
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    env_file:
+      - .env
+    stdin_open: true
+    tty: true
+    command: bash
+    networks:
+      - trading-network
+
+  # ============================================================================
+  # Hyperparameter Optimization Service
+  # ============================================================================
+  hyperopt:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: trading-agent-hyperopt
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./logs:/app/logs
+      - ./configs:/app/configs
+    environment:
+      - PYTHONPATH=/app/src
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    env_file:
+      - .env
+    command: python scripts/train.py --config configs/training.yaml --hpo
+    depends_on:
+      - mlflow
+    deploy:
+      resources:
+        limits:
+          cpus: "8"
+          memory: 16G
+    networks:
+      - trading-network
+
+# ==============================================================================
+# Networks
+# ==============================================================================
+networks:
+  trading-network:
+    driver: bridge
+
+# ==============================================================================
+# Volumes
+# ==============================================================================
+volumes:
+  mlflow-data:
+  mlflow-artifacts:

@@ -1,0 +1,31 @@
+# ============================================================================
+# Inference/Deployment Configuration Override
+# ============================================================================
+# This file overrides default.yaml for deployment-specific settings.
+# Usage: python scripts/live.py --config configs/inference.yaml
+
+# Inherit from default
+defaults:
+  - default
+
+# ============================================================================
+# Inference-specific overrides
+# ============================================================================
+deployment:
+  paper_trading: true  # Set to false for live trading
+  polling_interval: 60
+  cooldown_period: 300
+  deterministic: true
+
+# Disable training-related features
+training:
+  n_envs: 1
+
+# Disable MLflow logging during inference
+mlflow:
+  enabled: false
+
+# Minimal logging
+logging:
+  level: "WARNING"
+  console: true

@@ -1,0 +1,274 @@
+# ============================================================================
+# Trading Agent - Default Configuration
+# ============================================================================
+# This file contains all default hyperparameters and settings.
+# Override specific values in training.yaml or inference.yaml.
+
+# ============================================================================
+# Data Configuration
+# ============================================================================
+data:
+  # Exchange settings
+  exchange: "binance"
+  symbol: "BTC/USDT"
+  timeframe: "1h"
+
+  # Historical data range
+  start_date: "2020-01-01"
+  end_date: "2024-01-01"
+
+  # Data caching
+  cache_dir: "data/raw"
+  use_cache: true
+
+# ============================================================================
+# Preprocessing Configuration
+# ============================================================================
+preprocessing:
+  # Stationarity transformation
+  transform_method: "log_returns"  # "log_returns" or "fractional_diff"
+  frac_diff_order: 0.5  # For fractional differentiation
+
+  # Normalization
+  normalize: true
+  lookback_window: 30  # Rolling window for Z-score
+
+  # Technical indicators
+  indicators:
+    - name: "rsi"
+      period: 14
+    - name: "macd"
+      fast_period: 12
+      slow_period: 26
+      signal_period: 9
+    - name: "atr"
+      period: 14
+    - name: "bollinger"
+      period: 20
+      std_dev: 2.0
+
+# ============================================================================
+# Environment Configuration
+# ============================================================================
+environment:
+  # Observation space
+  window_size: 30
+  features:
+    - "open"
+    - "high"
+    - "low"
+    - "close"
+    - "volume"
+    - "rsi"
+    - "macd"
+    - "macd_signal"
+    - "atr"
+    - "bb_upper"
+    - "bb_lower"
+
+  # Action space
+  action_space_type: "discrete"  # "discrete" or "continuous"
+
+  # Portfolio settings
+  initial_balance: 10000.0
+  max_position_size: 1.0  # Fraction of portfolio
+
+  # Friction modeling
+  friction:
+    transaction_cost: 0.001  # 0.1% per trade
+    slippage: 0.0005  # 0.05% estimated slippage
+    execution_delay: 1  # Execute on next candle
+
+  # Episode settings
+  episode_length: 1000  # Steps per episode (null for full dataset)
+  random_start: true  # Random start position in training
+
+# ============================================================================
+# Reward Configuration
+# ============================================================================
+reward:
+  # Reward type
+  type: "risk_adjusted"  # "simple", "risk_adjusted", "sharpe", "sortino"
+
+  # Risk-adjusted reward parameters
+  risk_aversion: 0.5  # Lambda coefficient
+  volatility_window: 20  # Window for volatility calculation
+
+  # Terminal reward
+  terminal_reward: true
+  terminal_metric: "sortino"  # "sharpe" or "sortino"
+  terminal_scale: 1.0
+
+# ============================================================================
+# PPO Configuration
+# ============================================================================
+ppo:
+  # Learning parameters
+  learning_rate: 0.0003
+  n_steps: 2048  # Steps per environment per update
+  batch_size: 64
+  n_epochs: 10  # Epochs per update
+  gamma: 0.99  # Discount factor
+  gae_lambda: 0.95  # GAE lambda
+
+  # PPO-specific
+  clip_range: 0.2
+  clip_range_vf: null  # null = no clipping
+  normalize_advantage: true
+
+  # Entropy and value function
+  ent_coef: 0.01  # Entropy coefficient (exploration)
+  vf_coef: 0.5  # Value function coefficient
+  max_grad_norm: 0.5
+
+  # Network architecture
+  policy: "MlpPolicy"
+  net_arch:
+    pi: [64, 64]  # Policy network
+    vf: [64, 64]  # Value network
+  activation_fn: "relu"
+
+# ============================================================================
+# Training Configuration
+# ============================================================================
+training:
+  # Total training steps
+  total_timesteps: 1000000
+
+  # Parallel environments
+  n_envs: 8
+  vec_env_type: "subproc"  # "dummy" or "subproc"
+
+  # Evaluation during training
+  eval_freq: 10000  # Evaluate every N steps
+  n_eval_episodes: 10
+  deterministic_eval: true
+
+  # Checkpointing
+  save_freq: 50000
+  save_path: "models"
+  save_replay_buffer: false
+
+  # Logging
+  tensorboard_log: "logs/tensorboard"
+  verbose: 1
+
+  # Reproducibility
+  seed: 42
+
+  # Device
+  device: "auto"  # "auto", "cpu", "cuda", "mps"
+
+# ============================================================================
+# Hyperparameter Optimization
+# ============================================================================
+hyperopt:
+  enabled: false
+  n_trials: 100
+  n_jobs: 1
+  timeout: null  # Seconds, null = no timeout
+
+  # Search space
+  search_space:
+    learning_rate:
+      type: "loguniform"
+      low: 0.00001
+      high: 0.01
+    n_steps:
+      type: "categorical"
+      choices: [512, 1024, 2048, 4096]
+    batch_size:
+      type: "categorical"
+      choices: [32, 64, 128, 256]
+    n_epochs:
+      type: "int"
+      low: 3
+      high: 30
+    gamma:
+      type: "uniform"
+      low: 0.9
+      high: 0.9999
+    gae_lambda:
+      type: "uniform"
+      low: 0.8
+      high: 1.0
+    clip_range:
+      type: "uniform"
+      low: 0.1
+      high: 0.4
+    ent_coef:
+      type: "loguniform"
+      low: 0.00001
+      high: 0.1
+
+  # Optimization metric
+  metric: "eval/mean_reward"
+  direction: "maximize"
+
+# ============================================================================
+# Evaluation Configuration
+# ============================================================================
+evaluation:
+  # Walk-forward validation
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+
+  # Metrics to compute
+  metrics:
+    - "cumulative_return"
+    - "sharpe_ratio"
+    - "sortino_ratio"
+    - "max_drawdown"
+    - "calmar_ratio"
+    - "win_rate"
+    - "profit_factor"
+
+  # Benchmark strategies
+  benchmarks:
+    - "buy_and_hold"
+    - "moving_average_crossover"
+
+  # Visualization
+  save_plots: true
+  plot_dir: "logs/plots"
+
+# ============================================================================
+# MLflow Configuration
+# ============================================================================
+mlflow:
+  enabled: true
+  tracking_uri: "sqlite:///mlflow.db"
+  experiment_name: "trading_agent"
+  run_name: null  # Auto-generated if null
+  log_models: true
+  log_artifacts: true
+
+# ============================================================================
+# Deployment Configuration
+# ============================================================================
+deployment:
+  # Paper trading mode
+  paper_trading: true
+
+  # Live trading settings
+  polling_interval: 60  # Seconds between checks
+  cooldown_period: 300  # Seconds between trades
+
+  # Safety limits
+  max_position_size: 0.5
+  daily_loss_limit: 0.05
+  max_trades_per_day: 10
+
+  # Model settings
+  model_path: "models/ppo_trading_agent.zip"
+  deterministic: true
+
+# ============================================================================
+# Logging Configuration
+# ============================================================================
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/trading_agent.log"
+  console: true
