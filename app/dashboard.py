@@ -242,6 +242,15 @@ TOOLTIPS = {
     "best_reward": "Highest episode reward achieved. Shows the agent's best performance so far. Early negative values are expected. Should improve as agent learns profitable patterns.",
     "episodes": "Complete trading sessions. Each episode = agent trades from start to end of a data segment. More episodes = more learning.",
     "timesteps_metric": "Total environment steps completed. Each step = one trading decision (hold/buy/sell).",
+    # PPO Hyperparameters
+    "gamma": "Discount factor (0-1). How much future rewards matter vs immediate rewards. 0.99 = agent cares about long-term. Lower values make agent more short-sighted. Recommended: 0.99",
+    "gae_lambda": "GAE lambda (0-1). Bias-variance tradeoff in advantage estimation. 1.0 = high variance, 0.0 = high bias. 0.95 balances both. Recommended: 0.95",
+    "clip_range": "PPO clipping epsilon. Limits how much the policy can change per update. Prevents destructive updates. 0.2 means policy ratio stays in [0.8, 1.2]. Recommended: 0.2",
+    "n_epochs": "Number of passes over the collected data per update. More epochs = better use of data but risk of overfitting. 10 is standard. Range: 3-30. Recommended: 10",
+    "batch_size": "Mini-batch size for gradient updates. Smaller = noisier gradients but more updates. Must divide n_steps * n_envs evenly. Recommended: 64",
+    "n_steps": "Steps per environment before policy update. More steps = more data per update but slower learning. n_steps * n_envs = total samples per update. Recommended: 256-2048",
+    "ent_coef": "Entropy coefficient. Encourages exploration by penalizing certainty. Higher = more random actions, helps avoid local optima. 0 = pure exploitation. Recommended: 0.01",
+    "vf_coef": "Value function loss coefficient. Weight of critic loss vs actor loss. 0.5 = equal importance. Higher = prioritize value estimation. Recommended: 0.5",
 }
 
 
@@ -563,6 +572,102 @@ def show_training(engine: TradingEngine):
                 help=TOOLTIPS["reward"],
             )
 
+    # Advanced PPO Hyperparameters
+    with st.expander("Advanced PPO Hyperparameters", expanded=False):
+        st.markdown("""
+        <div class='info-box' style='margin-bottom: 16px;'>
+            <span style='color: #f59e0b;'>These are expert settings.</span>
+            Default values are recommended for most use cases. Changing these affects how the agent learns.
+        </div>
+        """, unsafe_allow_html=True)
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            st.markdown("**Discount & Advantage**")
+            gamma = st.slider(
+                "Gamma (γ)",
+                min_value=0.9,
+                max_value=0.999,
+                value=0.99,
+                step=0.01,
+                format="%.3f",
+                help=TOOLTIPS["gamma"],
+            )
+            gae_lambda = st.slider(
+                "GAE Lambda (λ)",
+                min_value=0.8,
+                max_value=1.0,
+                value=0.95,
+                step=0.01,
+                format="%.2f",
+                help=TOOLTIPS["gae_lambda"],
+            )
+
+        with col2:
+            st.markdown("**PPO Clipping**")
+            clip_range = st.slider(
+                "Clip Range (ε)",
+                min_value=0.1,
+                max_value=0.4,
+                value=0.2,
+                step=0.05,
+                format="%.2f",
+                help=TOOLTIPS["clip_range"],
+            )
+            n_epochs = st.slider(
+                "Epochs per Update",
+                min_value=1,
+                max_value=30,
+                value=10,
+                help=TOOLTIPS["n_epochs"],
+            )
+
+        with col3:
+            st.markdown("**Batch Settings**")
+            n_steps = st.select_slider(
+                "Steps per Env (n_steps)",
+                options=[64, 128, 256, 512, 1024, 2048],
+                value=256,
+                help=TOOLTIPS["n_steps"],
+            )
+            batch_size = st.select_slider(
+                "Batch Size",
+                options=[32, 64, 128, 256, 512],
+                value=64,
+                help=TOOLTIPS["batch_size"],
+            )
+
+        with col4:
+            st.markdown("**Loss Coefficients**")
+            ent_coef = st.select_slider(
+                "Entropy Coef",
+                options=[0.0, 0.001, 0.005, 0.01, 0.02, 0.05, 0.1],
+                value=0.01,
+                format_func=lambda x: f"{x:.3f}",
+                help=TOOLTIPS["ent_coef"],
+            )
+            vf_coef = st.slider(
+                "Value Function Coef",
+                min_value=0.1,
+                max_value=1.0,
+                value=0.5,
+                step=0.1,
+                format="%.1f",
+                help=TOOLTIPS["vf_coef"],
+            )
+
+        # Show current config summary
+        st.markdown("---")
+        st.markdown("**Current Configuration Summary:**")
+        config_text = f"""
+        - **Samples per update:** {n_steps} × {n_envs} = {n_steps * n_envs} timesteps
+        - **Mini-batches per epoch:** {(n_steps * n_envs) // batch_size}
+        - **Total gradient updates per PPO update:** {((n_steps * n_envs) // batch_size) * n_epochs}
+        - **Effective clip range:** [{1 - clip_range:.2f}, {1 + clip_range:.2f}]
+        """
+        st.markdown(config_text)
+
     # Model naming
     model_name = st.text_input(
         "Model Name (optional)",
@@ -748,6 +853,15 @@ def show_training(engine: TradingEngine):
                 learning_rate=learning_rate,
                 reward_type=reward_map.get(reward_type, "risk_adjusted"),
                 progress_callback=progress_callback,
+                # Advanced PPO hyperparameters
+                gamma=gamma,
+                gae_lambda=gae_lambda,
+                clip_range=clip_range,
+                n_epochs=n_epochs,
+                batch_size=batch_size,
+                n_steps=n_steps,
+                ent_coef=ent_coef,
+                vf_coef=vf_coef,
             )
 
             # Rename model if custom name provided

@@ -10,7 +10,7 @@ readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
 authors = [
-    {name = "0xKryptim"}
+    {name = "timothim"}
 ]
 keywords = [
     "reinforcement-learning",
@@ -85,10 +85,10 @@ dev = [
 trading-agent = "trading_agent.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/0xKryptim/trading-agent"
-Documentation = "https://github.com/0xKryptim/trading-agent#readme"
-Repository = "https://github.com/0xKryptim/trading-agent"
-Issues = "https://github.com/0xKryptim/trading-agent/issues"
+Homepage = "https://github.com/timothim/trading-agent"
+Documentation = "https://github.com/timothim/trading-agent#readme"
+Repository = "https://github.com/timothim/trading-agent"
+Issues = "https://github.com/timothim/trading-agent/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

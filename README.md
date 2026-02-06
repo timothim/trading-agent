@@ -55,7 +55,7 @@ This project implements a complete pipeline for training, evaluating, and deploy
 
 ```bash
 # Clone repository
-git clone https://github.com/0xKryptim/trading-agent.git
+git clone https://github.com/timothim/trading-agent.git
 cd trading-agent
 
 # Install with pip

@@ -161,6 +161,15 @@ class TradingEngine:
         learning_rate: float = 3e-4,
         reward_type: str = "differential_sharpe",
         progress_callback: Callable[[dict], None] | None = None,
+        # Advanced PPO hyperparameters
+        gamma: float = 0.99,
+        gae_lambda: float = 0.95,
+        clip_range: float = 0.2,
+        n_epochs: int = 10,
+        batch_size: int = 64,
+        n_steps: int = 256,
+        ent_coef: float = 0.01,
+        vf_coef: float = 0.5,
     ) -> str:
         """
         Train the PPO agent on the provided data.
@@ -202,12 +211,18 @@ class TradingEngine:
             normalize_obs=True,
         )
 
-        # Create agent
+        # Create agent with all hyperparameters
         agent = PPOAgent(
             env=vec_env,
             learning_rate=learning_rate,
-            n_steps=256,
-            batch_size=64,
+            n_steps=n_steps,
+            batch_size=batch_size,
+            n_epochs=n_epochs,
+            gamma=gamma,
+            gae_lambda=gae_lambda,
+            clip_range=clip_range,
+            ent_coef=ent_coef,
+            vf_coef=vf_coef,
             verbose=0,
         )
 
